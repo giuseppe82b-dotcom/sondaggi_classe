@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sondaggio Interattivo per la Classe</title>
+    <style>
+        /* --- IMPOSTAZIONI GENERALI E PALETTE COLORI --- */
+        :root {
+            --blu-principale: #5aa9e6;
+            --blu-chiaro: #7fc8f8;
+            --grigio-sfondo: #f9f9f9;
+            --giallo-stella: #ffe45e;
+            --rosa-accento: #ff6392;
+            --verde-azione: #28a745; /* NUOVO COLORE PER IL REPORT */
+            --testo-scuro: #333;
+            --oro: #ffd700;
+            --argento: #c0c0c0;
+            --bronzo: #cd7f32;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--grigio-sfondo);
+            color: var(--testo-scuro);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 1000px;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        /* --- STILI PER GLI ELEMENTI DELLE VARIE SCHERMATE --- */
+        h1, h2 {
+            color: var(--blu-principale);
+            text-align: center;
+        }
+
+        button {
+            background-color: var(--blu-principale);
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            transition: background-color 0.3s, transform 0.2s;
+            display: block;
+            margin: 20px auto 0 auto;
+        }
+
+        button:hover {
+            background-color: #4a98d4;
+            transform: translateY(-2px);
+        }
+        
+        button.azione {
+            background-color: var(--rosa-accento);
+        }
+        button.azione:hover {
+            background-color: #f85082;
+        }
+
+        /* Stile per il nuovo pulsante di download */
+        #btn-scarica-report {
+            background-color: var(--verde-azione);
+        }
+        #btn-scarica-report:hover {
+            background-color: #1e7e34;
+        }
+
+        .pulsanti-fine {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        .pulsanti-fine button {
+            margin-top: 0;
+        }
+
+
+        input[type="file"], input[type="number"], input[type="text"] {
+            display: block;
+            margin: 10px auto;
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+            width: 80%;
+            max-width: 300px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        
+        #nomi-alunni-container {
+            max-width: 400px;
+            margin: 20px auto;
+        }
+
+        /* --- SCHERMATE DI GIOCO (VISIBILI UNA ALLA VOLTA) --- */
+        .schermata {
+            display: none; /* Nascoste di default */
+        }
+        .schermata.attiva {
+            display: block; /* Mostra solo la schermata attiva */
+        }
+
+        /* Schermata Domanda */
+        #container-domanda {
+            text-align: center;
+        }
+        #testo-domanda {
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+        #immagine-domanda {
+            max-width: 100%;
+            max-height: 250px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+        #container-risposte-alunni {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+        }
+        .box-alunno {
+            background-color: var(--grigio-sfondo);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #eee;
+        }
+        .box-alunno h3 {
+            margin: 0 0 10px 0;
+            text-align: center;
+        }
+        .opzione-risposta {
+            display: block;
+            margin: 5px 0;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        /* Schermata Risultati e Istogramma */
+        #risposta-corretta-testo {
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            background-color: var(--giallo-stella);
+            color: var(--testo-scuro);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        #container-istogramma {
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-end;
+            height: 300px;
+            border-left: 3px solid #ccc;
+            border-bottom: 3px solid #ccc;
+            padding: 10px;
+        }
+        .barra-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 80px;
+        }
+        .barra-punteggio {
+            width: 100%;
+            background-color: var(--blu-chiaro);
+            border-radius: 10px 10px 0 0;
+            transition: height 1.5s cubic-bezier(0.25, 1, 0.5, 1);
+            position: relative;
+        }
+        .punteggio-testo {
+            font-weight: bold;
+            color: white;
+            margin-bottom: 5px;
+        }
+        .nome-alunno {
+            margin-top: 10px;
+            font-weight: bold;
+            word-wrap: break-word;
+        }
+        .stella {
+            position: absolute;
+            top: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 30px;
+            animation: pop-in 0.5s ease-out;
+        }
+        @keyframes pop-in {
+            0% { transform: translateX(-50%) scale(0); }
+            100% { transform: translateX(-50%) scale(1); }
+        }
+        
+        /* Stili per la schermata finale e il PODIO */
+        #podio-container {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 10px;
+            margin-bottom: 40px;
+            height: 250px;
+        }
+        .podio-box {
+            width: 120px;
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px 10px 0 0;
+            color: var(--testo-scuro);
+        }
+        .podio-box .nome { font-size: 1.2em; font-weight: bold; }
+        .podio-box .punteggio { font-size: 1.1em; }
+        .podio-box .posizione { font-size: 3em; }
+        
+        .primo { background-color: var(--oro); height: 200px; }
+        .secondo { background-color: var(--argento); height: 150px; }
+        .terzo { background-color: var(--bronzo); color: white; height: 100px; }
+
+        #classifica-altri-container h3 { text-align: center; }
+        #classifica-altri-container ul {
+            list-style: none;
+            padding: 0;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        #classifica-altri-container li {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background-color: var(--grigio-sfondo);
+            border-radius: 8px;
+            margin-bottom: 5px;
+            font-size: 1.1em;
+        }
+        #classifica-altri-container li .punteggio { font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="schermata-setup" class="schermata attiva">
+            <h1>Sondaggio Interattivo</h1>
+            <p style="text-align: center;">Carica il file <strong>sondaggio.txt</strong> e imposta il numero di alunni per iniziare.</p>
+            <input type="file" id="input-file" accept=".txt">
+            <input type="number" id="input-alunni" placeholder="Numero di alunni" min="1">
+            <div id="nomi-alunni-container"></div>
+            <button id="btn-inizia">Inizia Sondaggio</button>
+        </div>
+
+        <div id="schermata-domanda" class="schermata">
+            <div id="container-domanda">
+                <h2 id="testo-domanda"></h2>
+                <img id="immagine-domanda" src="" alt="Immagine della domanda" style="display:none;">
+            </div>
+            <div id="container-risposte-alunni"></div>
+            <button id="btn-avanti" class="azione">Mostra Risultati</button>
+        </div>
+
+        <div id="schermata-risultati" class="schermata">
+            <h2>Risultati Domanda</h2>
+            <div id="risposta-corretta-testo"></div>
+            <div id="container-istogramma"></div>
+            <button id="btn-prossima">Prossima Domanda</button>
+        </div>
+        
+        <div id="schermata-fine" class="schermata">
+             <h1>Sondaggio Terminato!</h1>
+             <h2>🏆 Podio 🏆</h2>
+             <div id="podio-container"></div>
+             <div id="classifica-altri-container">
+                <h3>Classifica</h3>
+                <ul></ul>
+             </div>
+             <div class="pulsanti-fine">
+                <button id="btn-scarica-report">Scarica Report</button>
+                <button onclick="window.location.reload()">Ricomincia</button>
+             </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- VARIABILI GLOBALI PER GESTIRE LO STATO DEL GIOCO ---
+        let sondaggio = [];
+        let punteggi = [];
+        let nomiAlunni = [];
+        let numeroAlunni = 0;
+        let indiceDomandaCorrente = 0;
+        let risposteSelezionate = [];
+
+        // --- RIFERIMENTI AGLI ELEMENTI DEL DOM ---
+        const schermate = {
+            setup: document.getElementById('schermata-setup'),
+            domanda: document.getElementById('schermata-domanda'),
+            risultati: document.getElementById('schermata-risultati'),
+            fine: document.getElementById('schermata-fine')
+        };
+        const inputAlunni = document.getElementById('input-alunni');
+        const nomiContainer = document.getElementById('nomi-alunni-container');
+        const btnInizia = document.getElementById('btn-inizia');
+        const btnAvanti = document.getElementById('btn-avanti');
+        const btnProssima = document.getElementById('btn-prossima');
+        // MODIFICA: Aggiunto riferimento al nuovo pulsante
+        const btnScaricaReport = document.getElementById('btn-scarica-report');
+
+        // --- FUNZIONI PRINCIPALI ---
+
+        function mostraSchermata(nomeSchermata) {
+            Object.values(schermate).forEach(s => s.classList.remove('attiva'));
+            schermate[nomeSchermata].classList.add('attiva');
+        }
+        
+        function generaInputNomi() {
+            const numero = parseInt(inputAlunni.value) || 0;
+            nomiContainer.innerHTML = '';
+            if (numero > 0) {
+                const label = document.createElement('h3');
+                label.textContent = "Inserisci i nomi degli alunni:";
+                label.style.textAlign = 'center';
+                nomiContainer.appendChild(label);
+            }
+            for (let i = 0; i < numero; i++) {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.placeholder = `Nome Alunno ${i + 1}`;
+                input.className = 'input-nome-alunno';
+                input.required = true;
+                nomiContainer.appendChild(input);
+            }
+        }
+
+        async function parseFileSondaggio(file) {
+            const testo = await file.text();
+            const blocchiDomande = testo.split('}').filter(b => b.trim() !== '');
+            const sondaggioParsato = [];
+            for (const blocco of blocchiDomande) {
+                if (!blocco.includes('{')) continue;
+                const domanda = { risposte: [] };
+                const righe = blocco.split('\n');
+                for (const riga of righe) {
+                    const matchTesto = riga.match(/testo:\s*"(.*?)"/);
+                    const matchImmagine = riga.match(/immagine:\s*"(.*?)"/);
+                    const matchRisposta = riga.match(/risposta-\d:\s*"(.*?)"/);
+                    if (matchTesto) domanda.testo = matchTesto[1];
+                    if (matchImmagine) domanda.immagine = matchImmagine[1];
+                    if (matchRisposta) domanda.risposte.push(matchRisposta[1]);
+                }
+                domanda.rispostaCorretta = domanda.risposte[0];
+                sondaggioParsato.push(domanda);
+            }
+            return sondaggioParsato;
+        }
+
+        function mostraDomanda(indice) {
+            const d = sondaggio[indice];
+            document.getElementById('testo-domanda').textContent = d.testo;
+            const imgEl = document.getElementById('immagine-domanda');
+            if (d.immagine) {
+                imgEl.src = d.immagine;
+                imgEl.style.display = 'block';
+            } else {
+                imgEl.style.display = 'none';
+            }
+            const containerAlunni = document.getElementById('container-risposte-alunni');
+            containerAlunni.innerHTML = '';
+            risposteSelezionate = new Array(numeroAlunni).fill(null);
+            for (let i = 0; i < numeroAlunni; i++) {
+                const boxAlunno = document.createElement('div');
+                boxAlunno.className = 'box-alunno';
+                boxAlunno.innerHTML = `<h3>${nomiAlunni[i]}</h3>`;
+                const risposteMescolate = [...d.risposte].sort(() => Math.random() - 0.5);
+                risposteMescolate.forEach(risposta => {
+                    const label = document.createElement('label');
+                    label.className = 'opzione-risposta';
+                    label.innerHTML = `<input type="radio" name="risposta-alunno-${i}" value="${risposta}"> ${risposta}`;
+                    boxAlunno.appendChild(label);
+                });
+                containerAlunni.appendChild(boxAlunno);
+            }
+            mostraSchermata('domanda');
+        }
+
+        function mostraRisultati() {
+            const domandaCorrente = sondaggio[indiceDomandaCorrente];
+            const rispostaGiusta = domandaCorrente.rispostaCorretta;
+            document.getElementById('risposta-corretta-testo').textContent = `La risposta corretta era: ${rispostaGiusta}`;
+            let risposteCorretteCount = 0;
+            let indiceAlunnoCorretto = -1;
+            for (let i = 0; i < numeroAlunni; i++) {
+                if (risposteSelezionate[i] === rispostaGiusta) {
+                    punteggi[i] += 10;
+                    risposteCorretteCount++;
+                    indiceAlunnoCorretto = i;
+                }
+            }
+            const soloUnoHaRispostoGiusto = risposteCorretteCount === 1;
+            const containerIstogramma = document.getElementById('container-istogramma');
+            containerIstogramma.innerHTML = '';
+            punteggi.forEach((punteggio, i) => {
+                const barraContainer = document.createElement('div');
+                barraContainer.className = 'barra-container';
+                const punteggioTesto = document.createElement('div');
+                punteggioTesto.className = 'punteggio-testo';
+                punteggioTesto.textContent = punteggio;
+                const barra = document.createElement('div');
+                barra.className = 'barra-punteggio';
+                const nomeAlunno = document.createElement('div');
+                nomeAlunno.className = 'nome-alunno';
+                nomeAlunno.textContent = nomiAlunni[i];
+                if (soloUnoHaRispostoGiusto && i === indiceAlunnoCorretto) {
+                    const stella = document.createElement('div');
+                    stella.className = 'stella';
+                    stella.textContent = '🌟';
+                    barra.appendChild(stella);
+                }
+                barraContainer.appendChild(punteggioTesto);
+                barraContainer.appendChild(barra);
+                barraContainer.appendChild(nomeAlunno);
+                containerIstogramma.appendChild(barraContainer);
+                setTimeout(() => {
+                    barra.style.height = `${punteggio * 2.5}px`;
+                }, 100);
+            });
+            if (indiceDomandaCorrente >= sondaggio.length - 1) {
+                btnProssima.textContent = 'Vai alla classifica finale';
+            }
+            mostraSchermata('risultati');
+        }
+        
+        function mostraFine() {
+            const classifica = nomiAlunni.map((nome, index) => ({
+                nome: nome,
+                punteggio: punteggi[index]
+            })).sort((a, b) => b.punteggio - a.punteggio);
+
+            const podioContainer = document.getElementById('podio-container');
+            const altriContainer = document.querySelector('#classifica-altri-container ul');
+            podioContainer.innerHTML = '';
+            altriContainer.innerHTML = '';
+            
+            const posizioni = ['primo', 'secondo', 'terzo'];
+            const emoji = ['🥇', '🥈', '🥉'];
+            
+            const podio = classifica.slice(0, 3);
+            const altri = classifica.slice(3);
+
+            let boxes = [];
+            for (let i = 0; i < 3; i++) {
+                const podioBox = document.createElement('div');
+                const alunno = podio[i];
+                if(alunno) {
+                    podioBox.className = `podio-box ${posizioni[i]}`;
+                    podioBox.innerHTML = `
+                        <div class="posizione">${emoji[i]}</div>
+                        <div class="nome">${alunno.nome}</div>
+                        <div class="punteggio">${alunno.punteggio} Punti</div>
+                    `;
+                } else {
+                    podioBox.className = 'podio-box';
+                }
+                boxes.push(podioBox);
+            }
+            
+            podioContainer.appendChild(boxes[1] || document.createElement('div'));
+            podioContainer.appendChild(boxes[0] || document.createElement('div'));
+            podioContainer.appendChild(boxes[2] || document.createElement('div'));
+
+
+            altri.forEach((alunno, index) => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <span>${index + 4}. ${alunno.nome}</span>
+                    <span class="punteggio">${alunno.punteggio} Punti</span>
+                `;
+                altriContainer.appendChild(li);
+            });
+
+            mostraSchermata('fine');
+        }
+        
+        // MODIFICA: Nuova funzione per scaricare il report testuale
+        function scaricaReport() {
+            const classifica = nomiAlunni.map((nome, index) => ({
+                nome: nome,
+                punteggio: punteggi[index]
+            })).sort((a, b) => b.punteggio - a.punteggio);
+
+            const dataOggi = new Date().toLocaleDateString('it-IT');
+            let contenutoFile = `Report Risultati Sondaggio\n`;
+            contenutoFile += `Data: ${dataOggi}\n`;
+            contenutoFile += '--------------------------\n\n';
+            
+            classifica.forEach((alunno, index) => {
+                contenutoFile += `${index + 1}. ${alunno.nome}: ${alunno.punteggio} Punti\n`;
+            });
+            
+            const blob = new Blob([contenutoFile], { type: 'text/plain;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'Risultati.txt';
+            
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // --- EVENT LISTENERS PER I PULSANTI ---
+        
+        inputAlunni.addEventListener('input', generaInputNomi);
+
+        btnInizia.addEventListener('click', async () => {
+            const fileInput = document.getElementById('input-file');
+            if (!fileInput.files[0]) return alert('Per favore, carica un file sondaggio.txt');
+            if (inputAlunni.value < 1) return alert('Per favore, inserisci un numero valido di alunni.');
+            
+            const inputsNomi = document.querySelectorAll('.input-nome-alunno');
+            nomiAlunni = [];
+            let nomiValidi = true;
+            inputsNomi.forEach((input, index) => {
+                const nome = input.value.trim();
+                if (nome === '') nomiValidi = false;
+                nomiAlunni.push(nome || `Alunno ${index + 1}`);
+            });
+
+            if (!nomiValidi) return alert('Per favore, inserisci tutti i nomi degli alunni.');
+
+            try {
+                sondaggio = await parseFileSondaggio(fileInput.files[0]);
+                if(sondaggio.length === 0) throw new Error("File non valido o vuoto.");
+                numeroAlunni = parseInt(inputAlunni.value);
+                punteggi = new Array(numeroAlunni).fill(0);
+                mostraDomanda(indiceDomandaCorrente);
+            } catch (error) {
+                alert('Errore nel leggere il file. Assicurati che sia nel formato corretto.\n' + error.message);
+            }
+        });
+
+        btnAvanti.addEventListener('click', () => {
+            let tuttiHannoRisposto = true;
+            for (let i = 0; i < numeroAlunni; i++) {
+                const radioSelezionato = document.querySelector(`input[name="risposta-alunno-${i}"]:checked`);
+                if (radioSelezionato) {
+                    risposteSelezionate[i] = radioSelezionato.value;
+                } else {
+                    tuttiHannoRisposto = false;
+                    break;
+                }
+            }
+            if (!tuttiHannoRisposto) return alert('Tutti gli alunni devono dare una risposta prima di procedere!');
+            mostraRisultati();
+        });
+
+        btnProssima.addEventListener('click', () => {
+            indiceDomandaCorrente++;
+            if (indiceDomandaCorrente < sondaggio.length) {
+                mostraDomanda(indiceDomandaCorrente);
+            } else {
+                mostraFine();
+            }
+        });
+
+        // MODIFICA: Aggiunto event listener per il pulsante di download
+        btnScaricaReport.addEventListener('click', scaricaReport);
+
+    </script>
+</body>
+</html>
